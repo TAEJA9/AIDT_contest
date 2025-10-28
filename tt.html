@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>카드뉴스 갤러리</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
+        }
+        
+        .gallery-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100%;
+        }
+        
+        .card-shadow {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        .nav-button {
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .nav-button:hover {
+            transform: scale(1.1);
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .card-content {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        
+        .image-container {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1rem;
+        }
+        
+        .image-container img {
+            transition: transform 0.3s ease;
+        }
+        
+        .image-container:hover img {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="h-full">
+    <div class="gallery-container min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-6xl w-full relative">
+            <!-- 진행률 표시 -->
+            <div class="mb-8">
+                <div class="text-center mb-4">
+                    <h1 class="text-white text-3xl font-bold">카카오톡 콘텐츠 미리보기</h1>
+                </div>
+                <div class="flex justify-between items-center mb-2">
+                    <div></div>
+                    <span class="text-white text-sm" id="pageCounter">1 / 9</span>
+                </div>
+                <div class="w-full bg-white bg-opacity-20 rounded-full h-2">
+                    <div class="progress-bar bg-white h-2 rounded-full" id="progressBar" style="width: 11.11%"></div>
+                </div>
+            </div>
+
+            <!-- 메인 카드 -->
+            <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+                <div class="grid md:grid-cols-2 gap-0 h-[600px] md:h-[700px]">
+                    <!-- 이미지 영역 -->
+                    <div class="image-container h-full p-6 flex items-center justify-center">
+                        <img id="currentImage" 
+                             src="https://drive.google.com/thumbnail?id=1bD0E2cO_O2zmF6ZCBdYTUVuh1RDWjP40&sz=w800" 
+                             alt="카드뉴스 이미지" 
+                             class="w-full max-w-[720px] h-auto aspect-square object-contain bg-gray-50 rounded-lg"
+                             onerror="this.src=''; this.alt='이미지를 불러올 수 없습니다'; this.style.display='none';">
+                    </div>
+                    
+                    <!-- 텍스트 영역 -->
+                    <div class="p-10 flex flex-col justify-center card-content" id="textContent">
+                        <div class="space-y-4">
+                            <span class="inline-block px-3 py-1 bg-purple-100 text-purple-800 text-sm font-medium rounded-full">
+                                카드 1
+                            </span>
+                            <h2 class="text-3xl font-bold text-gray-800 leading-tight">
+                                첫 번째 카드뉴스
+                            </h2>
+                            <p class="text-gray-600 text-lg leading-relaxed">
+                                이곳에 카드뉴스의 주요 내용이 표시됩니다. 각 카드마다 다른 메시지와 정보를 전달할 수 있습니다.
+                            </p>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 네비게이션 버튼 -->
+            <button id="prevBtn" 
+                    class="nav-button absolute -left-16 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-20 text-white p-3 rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled>
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+            </button>
+
+            <button id="nextBtn" 
+                    class="nav-button absolute -right-16 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-20 text-white p-3 rounded-full">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            </button>
+
+            <!-- 하단 도트 네비게이션 -->
+            <div class="flex justify-center mt-6 space-x-2" id="dotNavigation">
+                <!-- 도트들이 JavaScript로 생성됩니다 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 카드 데이터 (실제 교육 자료 내용으로 업데이트)
+        const cardData = [
+            {
+                imageUrl: "https://drive.google.com/thumbnail?id=1bD0E2cO_O2zmF6ZCBdYTUVuh1RDWjP40&sz=w800",
+                title: "왜 소통이 안될까?",
+                content: "#인성 교육 #바른 언어 사용 교육",
+                tag: "표지"
+            },
+            {
+                imageUrl: "https://drive.google.com/thumbnail?id=12H5zLG_DYcJG8iRYZOK6n4OcEgC1WgzT&sz=w800",
+                title: "왜 소통이 안될까?",
+                content: "같은 말을 해도 서로의 뜻이 엇갈리고, 짧은 표현이 오해를 낳기도 하는 요즘, 학생들은 진짜 '소통이 된다'는 게 어떤 의미인지 알고 있을까요? 신조어 사용과 문해력 부족이 대화에 미치는 영향을 이해하고, 소통이 원활해지기 위한 올바른 언어 사용 방법을 생각해 보는 수업 자료를 소개합니다. 영상을 통해 문해력 부족의 문제를 살펴보고, 모르는 단어의 뜻을 사전에서 찾아보며 다양한 어휘를 배워볼 수 있는 활동으로 구성하였습니다. 학생들과 함께 바른 언어로 서로를 이해하는 교실을 만들어 보세요.",
+                tag: "개요"
+            },
+            {
+                imageUrl: "https://drive.google.com/thumbnail?id=1F9JwQtorlsQkzWD5FTG38IwNPS12JKtu&sz=w800",
+                title: "1. 도입",
+                content: "신조어 퀴즈를 풀어 보고, 신조어로 인해 불편했던 경험을 이야기해 봅시다. (PPT)",
+                tag: "도입"
+            },
+            {
+                imageUrl: "https://drive.google.com/thumbnail?id=1n5BTUKiYZJf-XdsC8-timQtveO26BShl&sz=w800",
+                title: "2. 활동 ①: 신조어 남용의 문제점 알아보기",
+                content: "영상을 보고, 신조어 남용의 문제점을 이야기해 봅니다. (PPT, 활동지)",
+                tag: "활동 ①"
+            },
+            {
+                imageUrl: "https://drive.google.com/thumbnail?id=1YQC_LrsfkTxRxoQer8kyZzIJGB3_LPAZ&sz=w800",
+                title: "3. 활동 ②: 문해력 부족의 문제점 알아보기",
+                content: "문해력이란 무엇인지 알아보고, 우리의 문해력을 알아봅니다. (PPT)",
+                tag: "활동 ②-1"
+            },
+            {
+                imageUrl: "https://drive.google.com/thumbnail?id=1haB2DG2F_OfLK-NJPmzex2pgxtX7XyDQ&sz=w800",
+                title: "3. 활동 ②: 문해력 부족의 문제점 알아보기",
+                content: "영상을 보고, 문해력이 부족할 때 생기는 문제점을 알아봅니다. 모르는 단어의 뜻을 사전에서 찾아보며 다양한 어휘를 알면 어떤 점이 좋은지 이야기해 봅니다. (PPT, 활동지, 국어사전)",
+                tag: "활동 ②-2"
+            },
+            {
+                imageUrl: "https://drive.google.com/thumbnail?id=1D2Bby_V4jZyusarSIxO6wcwZQb-x5YY8&sz=w800",
+                title: "4. 마무리",
+                content: "신조어 남용의 문제점을 정리하고, 문해력을 키울 수 있는 방법을 이야기해 봅시다. (PPT)",
+                tag: "마무리"
+            },
+            {
+                imageUrl: "https://drive.google.com/thumbnail?id=1L0f2SxPGMFg1uG1UDa_Wx8GmLYy3cEkJ&sz=w800",
+                title: "언제 활용하면 좋을까요?",
+                content: "∨ 바른 언어 사용 교육이 필요할 때\n∨ 5학년 1학기 국어 8. 아는 것과 새롭게 안 것\n∨ 5학년 2학기 국어 8. 우리말 지킴이\n∨ 6학년 1학기 국어 7. 우리말을 가꾸어요",
+                tag: "활용 방법"
+            },
+            {
+                imageUrl: "https://drive.google.com/thumbnail?id=1p7aFCJlk8l3IY_vkGdqQqk4UEjemvaYa&sz=w800",
+                title: "왜 소통이 안될까?",
+                content: "",
+                tag: "마지막"
+            }
+        ];
+
+        let currentIndex = 0;
+
+        // DOM 요소들
+        const currentImage = document.getElementById('currentImage');
+        const textContent = document.getElementById('textContent');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageCounter = document.getElementById('pageCounter');
+        const progressBar = document.getElementById('progressBar');
+        const dotNavigation = document.getElementById('dotNavigation');
+
+        // 도트 네비게이션 생성
+        function createDotNavigation() {
+            dotNavigation.innerHTML = '';
+            cardData.forEach((_, index) => {
+                const dot = document.createElement('button');
+                dot.className = `w-3 h-3 rounded-full transition-all duration-300 ${
+                    index === currentIndex ? 'bg-white' : 'bg-white bg-opacity-50'
+                }`;
+                dot.addEventListener('click', () => goToSlide(index));
+                dotNavigation.appendChild(dot);
+            });
+        }
+
+        // 카드 업데이트
+        function updateCard() {
+            const card = cardData[currentIndex];
+            
+            // 이미지 업데이트
+            currentImage.src = card.imageUrl;
+            
+            // 텍스트 콘텐츠 업데이트
+            let buttonHtml = '';
+            if (currentIndex === 7) { // "언제 활용하면 좋을까요?" 카드
+                buttonHtml = `
+                    <div class="mt-6">
+                        <a href="https://www.ybmcloud.com/boardTypeContent.html?boardSeq=120749&category1=1400&category2=1405&searchOption=searchText&searchText=&boardSubject=&sortOrder=CREATEDT&siteType=E&sampleTag=y" 
+                           target="_blank" 
+                           rel="noopener noreferrer"
+                           class="inline-block bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-300">
+                            자료 바로 보기
+                        </a>
+                    </div>
+                `;
+            } else if (currentIndex === 8) { // 마지막 카드
+                buttonHtml = `
+                    <div class="mt-6">
+                        <a href="https://www.ybmcloud.com/main.html?siteType=E" 
+                           target="_blank" 
+                           rel="noopener noreferrer"
+                           class="inline-block bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-300">
+                            콘텐츠 더보기
+                        </a>
+                    </div>
+                `;
+            }
+            
+            textContent.innerHTML = `
+                <div class="space-y-4">
+                    <span class="inline-block px-3 py-1 bg-purple-100 text-purple-800 text-sm font-medium rounded-full">
+                        ${card.tag}
+                    </span>
+                    <h2 class="text-3xl font-bold text-gray-800 leading-tight">
+                        ${card.title}
+                    </h2>
+                    ${card.content ? `<p class="text-gray-600 text-lg leading-relaxed whitespace-pre-line">
+                        ${card.content}
+                    </p>` : ''}
+                    ${buttonHtml}
+                </div>
+            `;
+            
+            // 페이지 카운터 업데이트
+            pageCounter.textContent = `${currentIndex + 1} / ${cardData.length}`;
+            
+            // 진행률 바 업데이트
+            const progress = ((currentIndex + 1) / cardData.length) * 100;
+            progressBar.style.width = `${progress}%`;
+            
+            // 버튼 상태 업데이트
+            prevBtn.disabled = currentIndex === 0;
+            nextBtn.disabled = currentIndex === cardData.length - 1;
+            
+            // 도트 네비게이션 업데이트
+            updateDotNavigation();
+        }
+
+        // 도트 네비게이션 업데이트
+        function updateDotNavigation() {
+            const dots = dotNavigation.children;
+            for (let i = 0; i < dots.length; i++) {
+                dots[i].className = `w-3 h-3 rounded-full transition-all duration-300 ${
+                    i === currentIndex ? 'bg-white' : 'bg-white bg-opacity-50'
+                }`;
+            }
+        }
+
+        // 특정 슬라이드로 이동
+        function goToSlide(index) {
+            currentIndex = index;
+            updateCard();
+        }
+
+        // 이전 카드
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateCard();
+            }
+        }
+
+        // 다음 카드
+        function nextCard() {
+            if (currentIndex < cardData.length - 1) {
+                currentIndex++;
+                updateCard();
+            }
+        }
+
+        // 이벤트 리스너
+        prevBtn.addEventListener('click', prevCard);
+        nextBtn.addEventListener('click', nextCard);
+
+        // 키보드 네비게이션
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') {
+                prevCard();
+            } else if (e.key === 'ArrowRight') {
+                nextCard();
+            }
+        });
+
+        // 터치/스와이프 지원
+        let startX = 0;
+        let endX = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            startX = e.touches[0].clientX;
+        });
+
+        document.addEventListener('touchend', (e) => {
+            endX = e.changedTouches[0].clientX;
+            handleSwipe();
+        });
+
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const diff = startX - endX;
+            
+            if (Math.abs(diff) > swipeThreshold) {
+                if (diff > 0) {
+                    nextCard(); // 왼쪽으로 스와이프 = 다음 카드
+                } else {
+                    prevCard(); // 오른쪽으로 스와이프 = 이전 카드
+                }
+            }
+        }
+
+        // 초기화
+        createDotNavigation();
+        updateCard();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98e3da44f309aa84',t:'MTc2MDQxMTEwMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
